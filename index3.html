@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Forex Calculator • Pips • P/L • R:R</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --bg2:#0e1730;
+    --card:#0f1a33;
+    --text:#e6ecff;
+    --muted:#9fb2ffcc;
+    --accent:#6aa8ff;
+    --accent2:#7cf3d6;
+    --danger:#ff6b6b;
+    --ok:#4ade80;
+    --ring: 0 0 0 2px #6aa8ff55, 0 10px 30px #0008 inset;
+    --shadow: 0 10px 40px #0008;
+    --radius: 18px;
+    --glass: linear-gradient(180deg, #ffffff0f, #ffffff06);
+  }
+
+  * { box-sizing: border-box; }
+  html,body { height: 100%; }
+  body{
+    margin:0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans";
+    color: var(--text);
+    background:
+      radial-gradient(1200px 600px at 10% -20%, #1b2855 0%, transparent 60%),
+      radial-gradient(1000px 800px at 120% 20%, #113b4f 0%, transparent 60%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px;
+  }
+
+  .wrap{
+    width: min(1100px, 100%);
+    display:grid;
+    gap:24px;
+    grid-template-columns: 1.1fr 0.9fr;
+  }
+  @media (max-width: 950px){
+    .wrap{ grid-template-columns: 1fr; }
+  }
+
+  .card{
+    background: var(--glass);
+    border: 1px solid #ffffff1a;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+  }
+
+  header.card{
+    padding: 20px 22px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  header h1{
+    margin:0;
+    font-size: clamp(18px, 2.8vw, 24px);
+    font-weight: 700;
+    letter-spacing: .3px;
+    display:flex; gap:10px; align-items:center;
+  }
+  .badge{
+    font-size:12px; color:#0b1220; background: linear-gradient(90deg, var(--accent), var(--accent2));
+    padding:6px 10px; border-radius:999px; font-weight:700;
+    box-shadow: 0 6px 18px #6aa8ff55;
+  }
+
+  .panel{
+    padding: 22px;
+  }
+
+  .grid{
+    display:grid;
+    gap:16px;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  @media (max-width: 700px){
+    .grid{ grid-template-columns: 1fr; }
+  }
+
+  label{
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display:block;
+  }
+  .input{
+    position:relative;
+  }
+  input, select, button{
+    width:100%;
+    padding: 14px 14px;
+    border-radius: 14px;
+    background: #0a1530cc;
+    border: 1px solid #ffffff22;
+    color: var(--text);
+    outline: none;
+    transition: box-shadow .15s ease, border-color .15s ease, transform .05s ease;
+  }
+  input:focus, select:focus{
+    border-color: #7daeff;
+    box-shadow: var(--ring);
+  }
+  input::placeholder{ color:#b4c2ff55; }
+
+  .row-3{
+    display:grid; gap:14px;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+  }
+  @media (max-width: 950px){
+    .row-3{ grid-template-columns: 1fr; }
+  }
+
+  .actions{
+    display:flex; gap:12px; align-items:center; margin-top:8px;
+  }
+  .btn{
+    cursor:pointer;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color:#041626; font-weight:800; letter-spacing:.3px;
+    border:none;
+    box-shadow: 0 10px 30px #6aa8ff55;
+  }
+  .btn:active { transform: translateY(1px); }
+
+  .ghost{
+    background: transparent; border: 1px dashed #ffffff36; color: var(--muted);
+  }
+
+  .results{
+    display:grid; gap:16px;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+  }
+  @media (max-width: 700px){
+    .results{ grid-template-columns: 1fr; }
+  }
+
+  .stat{
+    padding:18px;
+    border-radius: 16px;
+    background: #0a1430aa;
+    border: 1px solid #ffffff1f;
+    min-height: 110px;
+    position: relative;
+    overflow:hidden;
+  }
+  .stat h3{
+    margin:0 0 10px 0; font-size:13px; color:var(--muted); font-weight:600;
+  }
+  .value{
+    font-size: clamp(24px, 4.5vw, 34px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: .2px;
+  }
+  .note{ font-size:12px; color:#bcd0ff99; margin-top:6px; }
+
+  .ok { color: var(--ok); }
+  .bad{ color: var(--danger); }
+
+  /* Tiny loading spinner */
+  .spinner, .spinner-inline{
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 3px solid #ffffff22;
+    border-top-color: var(--accent);
+    animation: spin .9s linear infinite;
+  }
+  .spinner-inline{
+    width:16px; height:16px; border-width: 2px; margin-left:8px;
+  }
+  @keyframes spin { to{ transform: rotate(360deg);} }
+
+  /* Full page loader on first open */
+  .pageloader{
+    position: fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(800px 400px at 50% 20%, #16224a 0%, #0b1220 65%);
+    z-index: 9999; transition: opacity .5s ease, visibility .5s ease;
+  }
+  .pageloader.hide{ opacity:0; visibility:hidden; }
+  .loader-ring{
+    width: 70px; height: 70px; border-radius: 50%;
+    border: 6px solid #ffffff1e; border-top-color: var(--accent);
+    animation: spin 1s linear infinite;
+    box-shadow: 0 0 60px #6aa8ff55;
+  }
+  .loader-text{
+    margin-top: 14px; font-size:12px; color:#cfe0ff88; text-align:center;
+    letter-spacing:.3px;
+  }
+
+  .footer-note{
+    font-size:12px; color:#a9bfff88; text-align:center; padding: 8px 0 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- Page open loading screen -->
+<div class="pageloader" id="pageLoader" aria-hidden="true">
+  <div>
+    <div class="loader-ring" role="status" aria-label="Loading"></div>
+    <div class="loader-text">Initializing calculator…</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="card" role="banner">
+    <h1>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 17l5-5 4 4 7-7" stroke="url(#g1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs><linearGradient id="g1" x1="0" y1="0" x2="24" y2="24">
+          <stop stop-color="#6aa8ff"/><stop offset="1" stop-color="#7cf3d6"/>
+        </linearGradient></defs>
+      </svg>
+      Forex Calculator
+    </h1>
+    <span class="badge">Pips • P/L • R:R</span>
+  </header>
+
+  <!-- Form -->
+  <section class="card panel" aria-label="Calculator Form">
+    <form id="calcForm" onsubmit="event.preventDefault(); calcNow();" novalidate>
+      <div class="grid">
+        <div>
+          <label for="leverage">Leverage</label>
+          <input id="leverage" inputmode="decimal" type="number" min="1" step="1" placeholder="e.g., 100 (means 1:100)" required>
+        </div>
+        <div>
+          <label for="lotSize">Lot Size</label>
+          <input id="lotSize" inputmode="decimal" type="number" min="0.01" step="0.01" placeholder="e.g., 1.00 = 1 standard lot" required>
+        </div>
+
+        <div>
+          <label for="entry">Entry Price</label>
+          <input id="entry" inputmode="decimal" type="number" step="0.00001" placeholder="e.g., 1.08540" required>
+        </div>
+        <div>
+          <label for="exit">Exit Price</label>
+          <input id="exit" inputmode="decimal" type="number" step="0.00001" placeholder="e.g., 1.08820" required>
+        </div>
+
+        <div>
+          <label for="sl">Stop Loss (SL)</label>
+          <input id="sl" inputmode="decimal" type="number" step="0.00001" placeholder="e.g., 1.08200" required>
+        </div>
+        <div>
+          <label for="tp">Take Profit (TP)</label>
+          <input id="tp" inputmode="decimal" type="number" step="0.00001" placeholder="e.g., 1.09000" required>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" type="submit" id="calcBtn">Calculate</button>
+        <button class="ghost" type="button" id="resetBtn">Reset</button>
+        <span id="calcBusy" class="spinner-inline" style="display:none" aria-hidden="true"></span>
+      </div>
+      <p class="note" style="margin-top:10px">
+        Tip: Pip size is auto-detected from price precision (≥4 decimals → 0.0001, otherwise 0.01). Profit/Loss shown in quote currency (≈ (Exit−Entry) × 100,000 × Lot Size).
+      </p>
+    </form>
+  </section>
+
+  <!-- Results -->
+  <section class="card panel" aria-live="polite" aria-label="Results">
+    <div class="results">
+      <div class="stat">
+        <h3>Pips</h3>
+        <div class="value" id="pipsVal">—</div>
+        <div class="note" id="pipNote">Change in pips</div>
+      </div>
+      <div class="stat">
+        <h3>Profit / Loss (quote ccy)</h3>
+        <div class="value" id="plVal">—</div>
+        <div class="note" id="plNote">Approx. P/L using standard FX contract</div>
+      </div>
+      <div class="stat">
+        <h3>Risk : Reward</h3>
+        <div class="value" id="rrVal">—</div>
+        <div class="note" id="rrNote">Based on Entry ↔ SL vs TP</div>
+      </div>
+    </div>
+
+    <p class="footer-note">
+      Calculations assume 1 standard lot = 100,000 units. For pairs with 4–5 decimals, pip = 0.0001; for JPY-style pricing, pip = 0.01.
+    </p>
+  </section>
+</div>
+
+<script>
+  // Helper: clamp / formatters
+  const fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+  const fmt4 = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
+
+  const el = (id)=>document.getElementById(id);
+
+  function pipSizeFromPrice(num){
+    // If price has 4 or more decimals, use 0.0001 (pip), else 0.01 (JPY-style)
+    const s = String(num);
+    const dot = s.indexOf('.');
+    const decimals = dot >= 0 ? s.length - dot - 1 : 0;
+    return (decimals >= 4) ? 0.0001 : 0.01;
+  }
+
+  function calcCore({entry, exit, sl, tp, lots}){
+    const pipSize = pipSizeFromPrice(entry || exit || tp || sl || 0);
+
+    // Pips between entry and exit
+    const pips = (exit - entry) / pipSize;
+
+    // P/L (quote currency) ≈ (exit - entry) * 100,000 * lots
+    const pl = (exit - entry) * 100000 * lots;
+
+    // Risk : Reward
+    const risk = Math.abs(entry - sl);
+    const reward = Math.abs(tp - entry);
+    const rr = risk === 0 ? Infinity : (reward / risk);
+
+    return { pipSize, pips, pl, rr, risk, reward };
+  }
+
+  function withBusy(fn){
+    const btn = el('calcBtn');
+    const busy = el('calcBusy');
+    btn.disabled = true;
+    busy.style.display = 'inline-block';
+    // simulate a short compute delay for UX (feels responsive with loader)
+    setTimeout(()=>{
+      try{ fn(); } finally{
+        btn.disabled = false;
+        busy.style.display = 'none';
+      }
+    }, 350);
+  }
+
+  function calcNow(){
+    withBusy(()=>{
+      const leverage = Number(el('leverage').value);
+      const lots = Number(el('lotSize').value);
+      const entry = Number(el('entry').value);
+      const exit = Number(el('exit').value);
+      const sl = Number(el('sl').value);
+      const tp = Number(el('tp').value);
+
+      const allOk = [leverage,lots,entry,exit,sl,tp].every(v => Number.isFinite(v) && v !== 0);
+      if(!allOk){
+        setVals("—","—","—");
+        setNotes("Fill every field to calculate.","Approximation uses standard FX contract.","");
+        return;
+      }
+
+      const { pipSize, pips, pl, rr } = calcCore({entry, exit, sl, tp, lots});
+
+      // Update values
+      const pipsStr = (Math.sign(pips) >= 0 ? "+" : "") + fmt.format(pips);
+      const plStr = (Math.sign(pl) >= 0 ? "+" : "") + fmt.format(pl);
+      const rrStr = rr === Infinity ? "∞" : fmt4.format(rr) + " : 1";
+
+      setVals(pipsStr, plStr, rrStr);
+
+      // Color cues
+      colorize('pipsVal', pips);
+      colorize('plVal', pl);
+      colorize('rrVal', rr >= 1 ? 1 : -1);
+
+      // Update small notes
+      el('pipNote').textContent = `Pip size detected: ${pipSize}`;
+      el('plNote').textContent = `P/L ≈ (Exit − Entry) × 100,000 × Lots = ${fmt4.format((exit-entry))} × 100,000 × ${lots}`;
+      el('rrNote').textContent = `Risk = |Entry − SL|, Reward = |TP − Entry| → ${rr === Infinity ? "Risk is 0" : "R:R shown as Reward ÷ Risk"}`;
+    });
+  }
+
+  function setVals(pips, pl, rr){
+    el('pipsVal').textContent = pips;
+    el('plVal').textContent = pl;
+    el('rrVal').textContent = rr;
+  }
+  function setNotes(a,b,c){
+    el('pipNote').textContent = a;
+    el('plNote').textContent = b;
+    el('rrNote').textContent = c || el('rrNote').textContent;
+  }
+  function colorize(id, n){
+    const v = el(id);
+    v.classList.remove('ok','bad');
+    if (n === "∞") return;
+    if (typeof n === 'number'){
+      if (n > 0) v.classList.add('ok');
+      if (n < 0) v.classList.add('bad');
+    }
+  }
+
+  // Debounced auto-calc on input change
+  let t=null;
+  function schedule(){
+    if(t) clearTimeout(t);
+    t = setTimeout(()=>calcNow(), 400);
+  }
+
+  // Reset
+  el('resetBtn').addEventListener('click', ()=>{
+    document.getElementById('calcForm').reset();
+    setVals("—","—","—");
+    setNotes("Change in pips","Approx. P/L using standard FX contract","Based on Entry ↔ SL vs TP");
+  });
+
+  // Attach change listeners
+  ['leverage','lotSize','entry','exit','sl','tp'].forEach(id=>{
+    el(id).addEventListener('input', schedule);
+  });
+
+  // Page loader
+  window.addEventListener('load', ()=>{
+    setTimeout(()=> el('pageLoader').classList.add('hide'), 900);
+  });
+</script>
+</body>
+</html>
